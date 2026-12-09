@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mis Finanzas • Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="subtitle" id="userGreeting">Hola, Usuario</p>
+        <h1>Mis Finanzas</h1>
+      </div>
+      <div class="sync-badge" id="syncBadge" title="Estado de conexión con tu Bot">
+        <span class="dot"></span>
+        <span id="syncText">Modo Local</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <section id="tab-resumen" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-top">
+            <span>Patrimonio Total</span>
+            <button class="btn-ghost-sm" id="btnSendTelegramSummary" title="Enviar resumen al chat de Telegram">
+              ✈️ Enviar a Telegram
+            </button>
+          </div>
+          <div class="hero-amount" id="totalBalance">$0.00</div>
+          <div class="hero-stats">
+            <div class="stat income">
+              <span>Ingresos (mes)</span>
+              <strong id="monthIncome">$0.00</strong>
+            </div>
+            <div class="stat expense">
+              <span>Gastos (mes)</span>
+              <strong id="monthExpense">$0.00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Registrar movimiento</h2>
+          </div>
+          <form id="txForm" class="form-grid">
+            <div class="segmented">
+              <button type="button" class="seg-btn active" data-type="gasto">💸 Gasto</button>
+              <button type="button" class="seg-btn" data-type="ingreso">💰 Ingreso</button>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="txAmount">Monto</label>
+                <input id="txAmount" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+              </div>
+              <div class="field">
+                <label for="txCategory">Categoría</label>
+                <select id="txCategory" required></select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="txAccount">Cuenta</label>
+                <select id="txAccount" required></select>
+              </div>
+              <div class="field">
+                <label for="txDate">Fecha</label>
+                <input id="txDate" type="date" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="txDesc">Nota (opcional)</label>
+              <input id="txDesc" type="text" placeholder="Ej. Supermercado, Uber, Mensualidad gym..." />
+            </div>
+            <button type="submit" class="btn-primary">Guardar movimiento</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Gastos por categoría (mes)</h2>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="categoryChart"></canvas>
+          </div>
+          <div id="budgetBars" class="budget-bars"></div>
+        </div>
+      </section>
+
+      <section id="tab-movimientos" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Filtros</h2>
+          </div>
+          <div class="filters-grid">
+            <input id="filterSearch" type="search" placeholder="Buscar por nota..." />
+            <div class="row-3">
+              <select id="filterRange">
+                <option value="month">Este mes</option>
+                <option value="week">Esta semana</option>
+                <option value="today">Hoy</option>
+                <option value="all">Todo</option>
+              </select>
+              <select id="filterCategory">
+                <option value="all">Todas las categorías</option>
+              </select>
+              <select id="filterAccount">
+                <option value="all">Todas las cuentas</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Historial</h2>
+            <span class="muted" id="txCount">0 movimientos</span>
+          </div>
+          <div id="txList" class="tx-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-cuentas" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Mis cuentas y tarjetas</h2>
+          </div>
+          <div id="accountsList" class="accounts-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Agregar cuenta</h2>
+          </div>
+          <form id="accountForm" class="form-grid">
+            <div class="row-2">
+              <div class="field">
+                <label for="accName">Nombre</label>
+                <input id="accName" type="text" placeholder="Ej. BBVA Débito, Nu Crédito" required />
+              </div>
+              <div class="field">
+                <label for="accType">Tipo</label>
+                <select id="accType">
+                  <option value="debito">🏦 Débito</option>
+                  <option value="credito">💳 Crédito</option>
+                  <option value="efectivo">💵 Efectivo</option>
+                  <option value="ahorro">🐷 Ahorro</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="accBalance">Saldo inicial (negativo si es deuda)</label>
+                <input id="accBalance" type="number" step="0.01" value="0" required />
+              </div>
+              <div class="field">
+                <label for="accLimit">Límite de crédito (si aplica)</label>
+                <input id="accLimit" type="number" step="0.01" min="0" value="0" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Agregar cuenta</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-ajustes" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Conexión con Bot de Telegram</h2>
+          </div>
+          <p class="muted small">
+            Ingresa la URL pública de tu servidor Node.js (<code>bot/server.js</code>) para sincronizar en tiempo real con tu Bot de Telegram.
+          </p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="apiUrlInput">URL del Backend (HTTPS)</label>
+              <input id="apiUrlInput" type="url" placeholder="https://tu-bot.onrender.com" />
+            </div>
+            <div class="row-2">
+              <button type="button" id="btnSaveApi" class="btn-primary">Guardar y conectar</button>
+              <button type="button" id="btnSyncNow" class="btn-secondary">Sincronizar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Alertas de presupuesto mensual</h2>
+          </div>
+          <div id="budgetSettings" class="form-grid"></div>
+          <button type="button" id="btnSaveBudgets" class="btn-primary" style="margin-top: 10px;">
+            Guardar límites
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Respaldo de datos</h2>
+          </div>
+          <div class="row-2">
+            <button type="button" id="btnExportJson" class="btn-secondary">⬇️ Exportar JSON</button>
+            <label class="btn-secondary file-btn">
+              ⬆️ Importar JSON
+              <input id="importJsonInput" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="resumen">
+        <span>📊</span>
+        <small>Resumen</small>
+      </button>
+      <button class="nav-item" data-tab="movimientos">
+        <span>🧾</span>
+        <small>Movimientos</small>
+      </button>
+      <button class="nav-item" data-tab="cuentas">
+        <span>💳</span>
+        <small>Cuentas</small>
+      </button>
+      <button class="nav-item" data-tab="ajustes">
+        <span>⚙️</span>
+        <small>Ajustes</small>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
