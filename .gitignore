@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+bot/node_modules/
+
+# Environment variables & secrets
+.env
+bot/.env
+
+# Personal financial database (never commit personal data)
+bot/data/db.json
+*.sqlite
+*.db
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
