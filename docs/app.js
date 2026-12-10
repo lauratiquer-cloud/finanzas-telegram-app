@@ -1,11 +1,11 @@
-const STORAGE_KEY = 'finanzas_tg_state_v5';
+const STORAGE_KEY = 'finanzas_tg_state_v6';
 const API_URL_KEY = 'finanzas_tg_api_url';
 const DEFAULT_API_URL = 'https://finanzas-telegram-bot-ajo4.onrender.com';
 const APP_ACCESS_KEY = 'dani_finanzas_2026';
 
 const DEFAULT_STATE = {
   accounts: [
-    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: -25000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
+    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: 700000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
     { id: 'acc_credito', name: 'Tarjeta Crédito', type: 'credito', balance: 0, creditLimit: 0, icon: '💳', color: '#ef4444' },
     { id: 'acc_efectivo', name: 'Efectivo', type: 'efectivo', balance: 0, creditLimit: 0, icon: '💵', color: '#10b981' }
   ],
@@ -115,7 +115,7 @@ async function syncFromBackend(silent = false) {
     return;
   }
   try {
-    const remoteState = await apiRequest('/api/state');
+    const remoteState = await apiRequest(`/api/state?_t=${Date.now()}`);
     state = remoteState;
     saveLocalState();
     setSyncStatus(true, 'Sincronizado');
@@ -496,7 +496,7 @@ setupEvents();
 renderAll();
 if (apiUrl) {
   syncFromBackend();
-  setInterval(() => syncFromBackend(true), 8000);
+  setInterval(() => syncFromBackend(true), 5000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) syncFromBackend(true);
   });
