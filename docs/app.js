@@ -1,42 +1,73 @@
-const STORAGE_KEY = 'finanzas_tg_state_v6';
+/* UI redesigned following unslop by Damir Sokolovsky (@heydamir, https://github.com/heydamir/unslop), CC BY 4.0 */
+
+const STORAGE_KEY = 'finanzas_tg_state_v7';
 const API_URL_KEY = 'finanzas_tg_api_url';
 const DEFAULT_API_URL = 'https://finanzas-telegram-bot-ajo4.onrender.com';
 const APP_ACCESS_KEY = 'dani_finanzas_2026';
 
+// Toned category palette sitting harmoniously on Graphite
+const CATEGORY_COLORS = {
+  compras: '#d4a359',
+  comida: '#e07a5f',
+  transportes: '#5b9bd5',
+  credito: '#c96b7c',
+  gym: '#4cc38a',
+  ingresos: '#4cc38a'
+};
+
+const TAB_LABELS = {
+  resumen: 'Resumen',
+  movimientos: 'Movimientos',
+  cuentas: 'Cuentas',
+  ajustes: 'Ajustes'
+};
+
+const MONTHS_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+
 const DEFAULT_STATE = {
   accounts: [
-    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: 700000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
-    { id: 'acc_credito', name: 'Tarjeta Crédito', type: 'credito', balance: 0, creditLimit: 0, icon: '💳', color: '#ef4444' },
-    { id: 'acc_efectivo', name: 'Efectivo', type: 'efectivo', balance: 0, creditLimit: 0, icon: '💵', color: '#10b981' }
+    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: 700000, creditLimit: 0 },
+    { id: 'acc_credito', name: 'Tarjeta Crédito', type: 'credito', balance: 0, creditLimit: 0 },
+    { id: 'acc_efectivo', name: 'Efectivo', type: 'efectivo', balance: 0, creditLimit: 0 }
   ],
   categories: [
-    { id: 'compras', name: 'Compras', icon: '🛍️', color: '#8b5cf6', type: 'gasto' },
-    { id: 'comida', name: 'Comida', icon: '🍔', color: '#f59e0b', type: 'gasto' },
-    { id: 'transportes', name: 'Transportes', icon: '🚗', color: '#06b6d4', type: 'gasto' },
-    { id: 'credito', name: 'Crédito', icon: '💳', color: '#ef4444', type: 'gasto' },
-    { id: 'gym', name: 'Gym', icon: '🏋️', color: '#10b981', type: 'gasto' },
-    { id: 'ingresos', name: 'Ingresos', icon: '💰', color: '#22c55e', type: 'ingreso' }
+    { id: 'compras', name: 'Compras', color: '#d4a359', type: 'gasto' },
+    { id: 'comida', name: 'Comida', color: '#e07a5f', type: 'gasto' },
+    { id: 'transportes', name: 'Transportes', color: '#5b9bd5', type: 'gasto' },
+    { id: 'credito', name: 'Crédito', color: '#c96b7c', type: 'gasto' },
+    { id: 'gym', name: 'Gym', color: '#4cc38a', type: 'gasto' },
+    { id: 'ingresos', name: 'Ingresos', color: '#4cc38a', type: 'ingreso' }
   ],
-  budgets: {
-    compras: 0,
-    comida: 0,
-    transportes: 0,
-    credito: 0,
-    gym: 0
-  },
+  budgets: { compras: 0, comida: 0, transportes: 0, credito: 0, gym: 0 },
   transactions: [
     {
-      id: 'tx_velitas_1',
+      id: 'tx_1796862055782_g8r3a',
+      type: 'gasto',
+      amount: 560000,
+      categoryId: 'compras',
+      accountId: 'acc_debito',
+      description: 'Pago de seguridad social (transferencia)',
+      date: '2026-12-10T00:20:55.783Z',
+      source: 'telegram'
+    },
+    {
+      id: 'tx_1796861365056_3lmhp',
       type: 'gasto',
       amount: 25000,
       categoryId: 'compras',
       accountId: 'acc_debito',
       description: 'Velitas por transferencia',
-      date: new Date().toISOString(),
+      date: '2026-12-10T00:09:25.057Z',
       source: 'telegram'
     }
   ]
 };
+
+const TRASH_SVG = '<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+const ACCOUNT_SVG = '<svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>';
 
 const tg = window.Telegram?.WebApp;
 let state = loadLocalState();
@@ -46,14 +77,19 @@ if (!savedApi || savedApi.includes('lhr.life') || savedApi.includes('serveouserc
   localStorage.setItem(API_URL_KEY, savedApi);
 }
 let apiUrl = savedApi;
-let chartInstance = null;
 
 function initTelegram() {
   if (!tg) return;
   tg.ready();
   tg.expand();
-  const greet = document.getElementById('userGreeting');
-  if (greet) greet.textContent = 'Hola, Dani';
+}
+
+function initPeriodHeading() {
+  const now = new Date();
+  const mEl = document.getElementById('periodMonth');
+  const yEl = document.getElementById('periodYear');
+  if (mEl) mEl.textContent = MONTHS_ES[now.getMonth()];
+  if (yEl) yEl.textContent = String(now.getFullYear());
 }
 
 function loadLocalState() {
@@ -71,16 +107,24 @@ function saveLocalState() {
 
 function showToast(msg) {
   const el = document.getElementById('toast');
+  if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2600);
+  setTimeout(() => el.classList.remove('show'), 2400);
 }
 
 function formatMoney(n) {
-  return `$${Math.round(Number(n || 0)).toLocaleString('es-CO', {
+  const rounded = Math.round(Number(n || 0));
+  const sign = rounded < 0 ? '-' : '';
+  const abs = Math.abs(rounded).toLocaleString('es-CO', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
-  })}`;
+  });
+  return `${sign}$${abs}`;
+}
+
+function getCatColor(cat) {
+  return CATEGORY_COLORS[cat?.id] || cat?.color || '#a1a1a6';
 }
 
 function getMonthKey(dateStr) {
@@ -89,14 +133,25 @@ function getMonthKey(dateStr) {
 }
 
 function setSyncStatus(online, label) {
-  const badge = document.getElementById('syncBadge');
-  const text = document.getElementById('syncText');
-  badge.classList.toggle('online', online);
-  text.textContent = label;
+  const time = new Date().toLocaleTimeString('es-CO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+  const text = online ? `DaniBOT · en línea · ${time}` : `DaniBOT · ${label}`;
+
+  ['syncDot', 'sideSyncDot'].forEach((id) => {
+    const dot = document.getElementById(id);
+    if (dot) dot.classList.toggle('online', online);
+  });
+  ['syncText', 'sideSyncText'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  });
 }
 
 async function apiRequest(path, options = {}) {
-  if (!apiUrl) throw new Error('Sin URL de backend configurada');
+  if (!apiUrl) throw new Error('Sin URL configurada');
   const headers = {
     'Content-Type': 'application/json',
     'X-App-Key': APP_ACCESS_KEY,
@@ -111,18 +166,18 @@ async function apiRequest(path, options = {}) {
 
 async function syncFromBackend(silent = false) {
   if (!apiUrl) {
-    setSyncStatus(false, 'Modo Local');
+    setSyncStatus(false, 'local');
     return;
   }
   try {
     const remoteState = await apiRequest(`/api/state?_t=${Date.now()}`);
     state = remoteState;
     saveLocalState();
-    setSyncStatus(true, 'Sincronizado');
+    setSyncStatus(true, 'en línea');
     renderAll();
   } catch (err) {
-    setSyncStatus(false, 'Sin conexión');
-    if (!silent) showToast(`⚠️ ${err.message}`);
+    setSyncStatus(false, 'sin conexión');
+    if (!silent) showToast(err.message);
   }
 }
 
@@ -130,92 +185,158 @@ function populateSelects() {
   const filterCategory = document.getElementById('filterCategory');
   const filterAccount = document.getElementById('filterAccount');
 
-  const prevFilterCat = filterCategory.value;
+  const prevCat = filterCategory.value;
   filterCategory.innerHTML =
-    '<option value="all">Todas las categorías</option>' +
-    state.categories.map((c) => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
-  if (prevFilterCat) filterCategory.value = prevFilterCat;
+    '<option value="all">Categorías</option>' +
+    state.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (prevCat) filterCategory.value = prevCat;
 
-  const prevFilterAcc = filterAccount.value;
+  const prevAcc = filterAccount.value;
   filterAccount.innerHTML =
-    '<option value="all">Todas las cuentas</option>' +
-    state.accounts.map((a) => `<option value="${a.id}">${a.icon} ${a.name}</option>`).join('');
-  if (prevFilterAcc) filterAccount.value = prevFilterAcc;
+    '<option value="all">Cuentas</option>' +
+    state.accounts.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+  if (prevAcc) filterAccount.value = prevAcc;
+}
+
+function buildTxRowHtml(tx) {
+  const cat = state.categories.find((c) => c.id === tx.categoryId) || { id: tx.categoryId, name: tx.categoryId };
+  const acc = state.accounts.find((a) => a.id === tx.accountId) || { name: 'Cuenta' };
+  const dateLabel = new Date(tx.date).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+  const sign = tx.type === 'ingreso' ? '+' : '-';
+  const dotColor = getCatColor(cat);
+
+  return `
+    <div class="tx-row">
+      <div class="tx-dot-wrap">
+        <span class="cat-dot" style="background-color:${dotColor}"></span>
+      </div>
+      <div class="tx-info">
+        <div class="tx-title">${escapeHtml(tx.description || cat.name)}</div>
+        <div class="tx-meta">${escapeHtml(cat.name)} · ${escapeHtml(acc.name)} · ${dateLabel}</div>
+      </div>
+      <div class="tx-figure ${tx.type}">${sign}${formatMoney(tx.amount)}</div>
+      <button type="button" class="icon-btn" onclick="handleDeleteTx('${tx.id}')" title="Eliminar movimiento" aria-label="Eliminar movimiento">
+        ${TRASH_SVG}
+      </button>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function renderSummary() {
   const currentMonth = getMonthKey();
   let monthIncome = 0;
   let monthExpense = 0;
+  let incomeCount = 0;
+  let expenseCount = 0;
   const byCategory = {};
 
   for (const tx of state.transactions) {
     if (getMonthKey(tx.date) !== currentMonth) continue;
-    if (tx.type === 'ingreso') monthIncome += tx.amount;
-    else {
+    if (tx.type === 'ingreso') {
+      monthIncome += tx.amount;
+      incomeCount += 1;
+    } else {
       monthExpense += tx.amount;
+      expenseCount += 1;
       byCategory[tx.categoryId] = (byCategory[tx.categoryId] || 0) + tx.amount;
     }
   }
 
   const totalBalance = state.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+  const primaryAcc = state.accounts[0];
+
   document.getElementById('totalBalance').textContent = formatMoney(totalBalance);
+  document.getElementById('cardPrimaryBalance').textContent = formatMoney(primaryAcc ? primaryAcc.balance : totalBalance);
+  document.getElementById('accountSummaryCaption').textContent =
+    `${state.accounts.length} ${state.accounts.length === 1 ? 'cuenta activa' : 'cuentas activas'} en COP`;
+
   document.getElementById('monthIncome').textContent = formatMoney(monthIncome);
   document.getElementById('monthExpense').textContent = formatMoney(monthExpense);
+  document.getElementById('incomeCountCaption').textContent =
+    incomeCount === 0 ? 'Sin ingresos este mes' : `${incomeCount} ${incomeCount === 1 ? 'registro' : 'registros'} este mes`;
+  document.getElementById('expenseCountCaption').textContent =
+    expenseCount === 0 ? 'Sin gastos este mes' : `${expenseCount} ${expenseCount === 1 ? 'registro' : 'registros'} este mes`;
+  document.getElementById('monthShareTotal').textContent = formatMoney(monthExpense);
 
-  const expenseCats = state.categories.filter((c) => c.type === 'gasto');
-  const labels = expenseCats.map((c) => `${c.icon} ${c.name}`);
-  const values = expenseCats.map((c) => byCategory[c.id] || 0);
-  const colors = expenseCats.map((c) => c.color);
+  const sideTxCount = document.getElementById('sideTxCount');
+  const sideAccCount = document.getElementById('sideAccCount');
+  if (sideTxCount) sideTxCount.textContent = String(state.transactions.length);
+  if (sideAccCount) sideAccCount.textContent = String(state.accounts.length);
 
-  const ctx = document.getElementById('categoryChart').getContext('2d');
-  if (chartInstance) chartInstance.destroy();
-  chartInstance = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels,
-      datasets: [
-        {
-          data: values.some((v) => v > 0) ? values : [1],
-          backgroundColor: values.some((v) => v > 0) ? colors : ['#334155'],
-          borderWidth: 0
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          position: 'right',
-          labels: { color: getComputedStyle(document.body).getPropertyValue('--text') || '#f8fafc', boxWidth: 12 }
-        }
-      }
-    }
-  });
+  // Expense Categories sorted by spent amount descending
+  const expenseCats = state.categories
+    .filter((c) => c.type === 'gasto')
+    .map((c) => ({ ...c, spent: byCategory[c.id] || 0, color: getCatColor(c) }))
+    .sort((a, b) => b.spent - a.spent);
 
-  const barsContainer = document.getElementById('budgetBars');
-  barsContainer.innerHTML = expenseCats
+  // Stacked proportional share track
+  const shareTrack = document.getElementById('categoryShareTrack');
+  const activeSegments = expenseCats.filter((c) => c.spent > 0);
+  if (activeSegments.length === 0) {
+    shareTrack.innerHTML = '<div class="share-segment" style="width:100%;background-color:var(--bg-raised)"></div>';
+  } else {
+    shareTrack.innerHTML = activeSegments
+      .map((c) => {
+        const pct = Math.max(2, (c.spent / monthExpense) * 100);
+        return `<div class="share-segment" style="width:${pct.toFixed(1)}%;background-color:${c.color}" title="${escapeHtml(c.name)}: ${formatMoney(c.spent)}"></div>`;
+      })
+      .join('');
+  }
+
+  // Ranked category rows
+  document.getElementById('categoryBreakdown').innerHTML = expenseCats
     .map((c) => {
-      const spent = byCategory[c.id] || 0;
+      const pct = monthExpense > 0 ? Math.round((c.spent / monthExpense) * 100) : 0;
       const limit = Number(state.budgets?.[c.id] || 0);
-      const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
-      const barColor = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : c.color;
+      const barPct = limit > 0 ? Math.min(100, Math.round((c.spent / limit) * 100)) : pct;
+      const barColor = limit > 0 && c.spent > limit ? 'var(--negative)' : c.color;
       return `
-        <div class="budget-item">
-          <div class="budget-row">
-            <span>${c.icon} ${c.name}</span>
-            <span>${formatMoney(spent)}${limit > 0 ? ` / ${formatMoney(limit)}` : ''}</span>
+        <div class="cat-row">
+          <div class="cat-row-head">
+            <span class="cat-dot" style="background-color:${c.color}"></span>
+            <span class="cat-name">${escapeHtml(c.name)}</span>
+            <span class="cat-pct">${pct}%</span>
+            <span class="cat-amt">${formatMoney(c.spent)}${limit > 0 ? ` / ${formatMoney(limit)}` : ''}</span>
           </div>
-          ${
-            limit > 0
-              ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${barColor}"></div></div>`
-              : ''
-          }
+          <div class="cat-bar-bg">
+            <div class="cat-bar-fill" style="width:${barPct}%;background-color:${barColor}"></div>
+          </div>
         </div>
       `;
     })
     .join('');
+
+  // Sidebar compact category list
+  const sideCats = document.getElementById('sidebarCategories');
+  if (sideCats) {
+    sideCats.innerHTML = expenseCats
+      .map(
+        (c) => `
+        <div class="side-cat-row">
+          <span class="cat-dot" style="background-color:${c.color}"></span>
+          <span>${escapeHtml(c.name)}</span>
+          <span class="side-cat-amt">${formatMoney(c.spent)}</span>
+        </div>
+      `
+      )
+      .join('');
+  }
+
+  // Recent 5 transactions on Overview
+  const recentEl = document.getElementById('recentTxList');
+  const recent = state.transactions.slice(0, 5);
+  recentEl.innerHTML =
+    recent.length === 0
+      ? '<div class="empty-state">Envía un mensaje o audio a DaniBOT para registrar tu primer movimiento</div>'
+      : recent.map(buildTxRowHtml).join('');
 }
 
 function renderTransactions() {
@@ -241,60 +362,41 @@ function renderTransactions() {
     return true;
   });
 
-  document.getElementById('txCount').textContent = `${filtered.length} movimientos`;
+  document.getElementById('txCount').textContent =
+    `${filtered.length} ${filtered.length === 1 ? 'movimiento' : 'movimientos'}`;
+
   const list = document.getElementById('txList');
-
-  if (filtered.length === 0) {
-    list.innerHTML = '<p class="muted small">No hay movimientos con esos filtros.</p>';
-    return;
-  }
-
-  list.innerHTML = filtered
-    .map((tx) => {
-      const cat = state.categories.find((c) => c.id === tx.categoryId) || { icon: '💸', name: tx.categoryId };
-      const acc = state.accounts.find((a) => a.id === tx.accountId) || { name: 'Cuenta' };
-      const dateLabel = new Date(tx.date).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
-      const sign = tx.type === 'ingreso' ? '+' : '-';
-      return `
-        <div class="tx-item">
-          <div class="tx-left">
-            <div class="tx-icon">${cat.icon}</div>
-            <div class="tx-meta">
-              <div class="tx-title">${tx.description || cat.name}</div>
-              <div class="tx-sub">${cat.name} • ${acc.name} • ${dateLabel}</div>
-            </div>
-          </div>
-          <div class="tx-right">
-            <span class="amount-${tx.type}">${sign}${formatMoney(tx.amount)}</span>
-            <button class="icon-btn" onclick="handleDeleteTx('${tx.id}')" title="Eliminar">🗑️</button>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
+  list.innerHTML =
+    filtered.length === 0
+      ? '<div class="empty-state">Sin movimientos para este filtro</div>'
+      : filtered.map(buildTxRowHtml).join('');
 }
 
 function renderAccounts() {
+  const totalBalance = state.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+  const metaEl = document.getElementById('accountsTotalMeta');
+  if (metaEl) metaEl.textContent = formatMoney(totalBalance);
+
+  const typeLabel = { debito: 'Débito', credito: 'Crédito', efectivo: 'Efectivo', ahorro: 'Ahorro' };
   const list = document.getElementById('accountsList');
   list.innerHTML = state.accounts
     .map((acc) => {
+      const label = typeLabel[acc.type] || acc.type;
       const extra =
         acc.type === 'credito' && acc.creditLimit > 0
-          ? `Límite: ${formatMoney(acc.creditLimit)} • Disp: ${formatMoney(acc.creditLimit + acc.balance)}`
-          : `Tipo: ${acc.type}`;
+          ? `${label} · Cupo ${formatMoney(acc.creditLimit)} · Disponible ${formatMoney(acc.creditLimit + acc.balance)}`
+          : label;
       return `
-        <div class="account-item">
-          <div class="tx-left">
-            <div class="tx-icon">${acc.icon}</div>
-            <div class="tx-meta">
-              <div class="tx-title">${acc.name}</div>
-              <div class="tx-sub">${extra}</div>
-            </div>
+        <div class="account-row">
+          <div class="tx-dot-wrap" style="color:var(--text-muted)">${ACCOUNT_SVG}</div>
+          <div class="tx-info">
+            <div class="tx-title">${escapeHtml(acc.name)}</div>
+            <div class="tx-meta">${extra}</div>
           </div>
-          <div class="tx-right">
-            <strong>${formatMoney(acc.balance)}</strong>
-            <button class="icon-btn" onclick="handleDeleteAccount('${acc.id}')" title="Eliminar">🗑️</button>
-          </div>
+          <div class="tx-figure">${formatMoney(acc.balance)}</div>
+          <button type="button" class="icon-btn" onclick="handleDeleteAccount('${acc.id}')" title="Eliminar cuenta" aria-label="Eliminar cuenta">
+            ${TRASH_SVG}
+          </button>
         </div>
       `;
     })
@@ -308,8 +410,8 @@ function renderBudgetSettings() {
     .map(
       (c) => `
       <div class="field">
-        <label for="budget_${c.id}">${c.icon} Límite mensual en ${c.name}</label>
-        <input id="budget_${c.id}" type="number" min="0" step="50" value="${state.budgets?.[c.id] || 0}" />
+        <label for="budget_${c.id}">${escapeHtml(c.name)} (COP)</label>
+        <input id="budget_${c.id}" type="number" min="0" step="1000" value="${state.budgets?.[c.id] || 0}" />
       </div>
     `
     )
@@ -324,6 +426,19 @@ function renderAll() {
   renderBudgetSettings();
 }
 
+function activateTab(tabId) {
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === `tab-${tabId}`);
+  });
+  const sectionLabel = document.getElementById('activeSectionLabel');
+  if (sectionLabel && TAB_LABELS[tabId]) {
+    sectionLabel.textContent = TAB_LABELS[tabId];
+  }
+}
+
 window.handleDeleteTx = async function (id) {
   if (apiUrl) {
     try {
@@ -334,24 +449,21 @@ window.handleDeleteTx = async function (id) {
       showToast('Movimiento eliminado');
       return;
     } catch (err) {
-      return showToast(`❌ ${err.message}`);
+      return showToast(err.message);
     }
   }
-
   const idx = state.transactions.findIndex((t) => t.id === id);
   if (idx === -1) return;
   const [tx] = state.transactions.splice(idx, 1);
   const acc = state.accounts.find((a) => a.id === tx.accountId);
-  if (acc) {
-    acc.balance += tx.type === 'ingreso' ? -tx.amount : tx.amount;
-  }
+  if (acc) acc.balance += tx.type === 'ingreso' ? -tx.amount : tx.amount;
   saveLocalState();
   renderAll();
   showToast('Movimiento eliminado');
 };
 
 window.handleDeleteAccount = async function (id) {
-  if (state.accounts.length <= 1) return showToast('Debes tener al menos una cuenta');
+  if (state.accounts.length <= 1) return showToast('Mantén al menos una cuenta');
   if (apiUrl) {
     try {
       const res = await apiRequest(`/api/accounts/${id}`, { method: 'DELETE' });
@@ -361,7 +473,7 @@ window.handleDeleteAccount = async function (id) {
       showToast('Cuenta eliminada');
       return;
     } catch (err) {
-      return showToast(`❌ ${err.message}`);
+      return showToast(err.message);
     }
   }
   state.accounts = state.accounts.filter((a) => a.id !== id);
@@ -371,16 +483,15 @@ window.handleDeleteAccount = async function (id) {
 };
 
 function setupEvents() {
-  document.getElementById('apiUrlInput').value = apiUrl;
+  const apiInput = document.getElementById('apiUrlInput');
+  if (apiInput) apiInput.value = apiUrl;
 
-  document.querySelectorAll('.nav-item').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-    });
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
   });
+
+  const jumpBtn = document.getElementById('btnJumpMovimientos');
+  if (jumpBtn) jumpBtn.addEventListener('click', () => activateTab('movimientos'));
 
   document.getElementById('accountForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -401,24 +512,25 @@ function setupEvents() {
         saveLocalState();
         renderAll();
         e.target.reset();
-        showToast('✅ Cuenta creada');
+        showToast('Cuenta agregada');
         return;
       } catch (err) {
-        return showToast(`❌ ${err.message}`);
+        return showToast(err.message);
       }
     }
 
-    const icon = payload.type === 'credito' ? '💳' : payload.type === 'efectivo' ? '💵' : '🏦';
-    state.accounts.push({ id: `acc_${Date.now()}`, ...payload, icon, color: '#3b82f6' });
+    state.accounts.push({ id: `acc_${Date.now()}`, ...payload });
     saveLocalState();
     renderAll();
     e.target.reset();
-    showToast('✅ Cuenta agregada');
+    showToast('Cuenta agregada');
   });
 
   ['filterSearch', 'filterRange', 'filterCategory', 'filterAccount'].forEach((id) => {
-    document.getElementById(id).addEventListener('input', renderTransactions);
-    document.getElementById(id).addEventListener('change', renderTransactions);
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', renderTransactions);
+    el.addEventListener('change', renderTransactions);
   });
 
   document.getElementById('btnSaveApi').addEventListener('click', () => {
@@ -427,15 +539,15 @@ function setupEvents() {
     syncFromBackend();
   });
 
-  document.getElementById('btnSyncNow').addEventListener('click', syncFromBackend);
+  document.getElementById('btnSyncNow').addEventListener('click', () => syncFromBackend(false));
 
   document.getElementById('btnSendTelegramSummary').addEventListener('click', async () => {
-    if (!apiUrl) return showToast('Configura tu URL del Backend en Ajustes primero');
+    if (!apiUrl) return showToast('Configura la URL del servidor en Ajustes');
     try {
       await apiRequest('/api/notify-summary', { method: 'POST' });
-      showToast('✈️ Resumen enviado a tu Telegram');
+      showToast('Resumen enviado a tu Telegram');
     } catch (err) {
-      showToast(`❌ ${err.message}`);
+      showToast(err.message);
     }
   });
 
@@ -444,7 +556,8 @@ function setupEvents() {
     state.categories
       .filter((c) => c.type === 'gasto')
       .forEach((c) => {
-        newBudgets[c.id] = Number(document.getElementById(`budget_${c.id}`).value || 0);
+        const input = document.getElementById(`budget_${c.id}`);
+        newBudgets[c.id] = Number(input?.value || 0);
       });
 
     if (apiUrl) {
@@ -454,20 +567,20 @@ function setupEvents() {
           body: JSON.stringify({ budgets: newBudgets })
         });
       } catch (err) {
-        return showToast(`❌ ${err.message}`);
+        return showToast(err.message);
       }
     }
     state.budgets = newBudgets;
     saveLocalState();
     renderAll();
-    showToast('🔔 Límites actualizados');
+    showToast('Topes actualizados');
   });
 
   document.getElementById('btnExportJson').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `finanzas-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `dani-finanzas-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   });
 
@@ -482,9 +595,9 @@ function setupEvents() {
         state = parsed;
         saveLocalState();
         renderAll();
-        showToast('✅ Respaldo importado');
+        showToast('Respaldo importado');
       } catch (err) {
-        showToast(`❌ ${err.message}`);
+        showToast(err.message);
       }
     };
     reader.readAsText(file);
@@ -492,12 +605,13 @@ function setupEvents() {
 }
 
 initTelegram();
+initPeriodHeading();
 setupEvents();
 renderAll();
 if (apiUrl) {
-  syncFromBackend();
+  syncFromBackend(true);
   setInterval(() => syncFromBackend(true), 5000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) syncFromBackend(true);
   });
-}
+        }
