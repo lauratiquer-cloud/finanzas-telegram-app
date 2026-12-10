@@ -1,6 +1,7 @@
-const STORAGE_KEY = 'finanzas_tg_state_v3';
+const STORAGE_KEY = 'finanzas_tg_state_v4';
 const API_URL_KEY = 'finanzas_tg_api_url';
-const DEFAULT_API_URL = 'https://f14467900f8a17.app.lhr.life';
+const DEFAULT_API_URL = 'https://94defb3bb09fff61-200-118-145-129.serveousercontent.com';
+const APP_ACCESS_KEY = 'dani_finanzas_2026';
 
 const DEFAULT_STATE = {
   accounts: [
@@ -17,11 +18,11 @@ const DEFAULT_STATE = {
     { id: 'ingresos', name: 'Ingresos', icon: '💰', color: '#22c55e', type: 'ingreso' }
   ],
   budgets: {
-    compras: 300000,
-    comida: 400000,
-    transportes: 150000,
-    credito: 500000,
-    gym: 100000
+    compras: 0,
+    comida: 0,
+    transportes: 0,
+    credito: 0,
+    gym: 0
   },
   transactions: [
     {
@@ -39,7 +40,12 @@ const DEFAULT_STATE = {
 
 const tg = window.Telegram?.WebApp;
 let state = loadLocalState();
-let apiUrl = localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL;
+let savedApi = localStorage.getItem(API_URL_KEY) || '';
+if (!savedApi || savedApi.includes('lhr.life')) {
+  savedApi = DEFAULT_API_URL;
+  localStorage.setItem(API_URL_KEY, savedApi);
+}
+let apiUrl = savedApi;
 let chartInstance = null;
 
 function initTelegram() {
@@ -93,6 +99,7 @@ async function apiRequest(path, options = {}) {
   if (!apiUrl) throw new Error('Sin URL de backend configurada');
   const headers = {
     'Content-Type': 'application/json',
+    'X-App-Key': APP_ACCESS_KEY,
     ...(tg?.initData ? { 'X-Telegram-Init-Data': tg.initData } : {}),
     ...(options.headers || {})
   };
@@ -102,7 +109,7 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
-async function syncFromBackend() {
+async function syncFromBackend(silent = false) {
   if (!apiUrl) {
     setSyncStatus(false, 'Modo Local');
     return;
@@ -115,7 +122,7 @@ async function syncFromBackend() {
     renderAll();
   } catch (err) {
     setSyncStatus(false, 'Sin conexión');
-    showToast(`⚠️ ${err.message}`);
+    if (!silent) showToast(`⚠️ ${err.message}`);
   }
 }
 
@@ -487,4 +494,10 @@ function setupEvents() {
 initTelegram();
 setupEvents();
 renderAll();
-if (apiUrl) syncFromBackend();
+if (apiUrl) {
+  syncFromBackend();
+  setInterval(() => syncFromBackend(true), 8000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncFromBackend(true);
+  });
+}
