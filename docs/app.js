@@ -1,6 +1,6 @@
-const STORAGE_KEY = 'finanzas_tg_state_v4';
+const STORAGE_KEY = 'finanzas_tg_state_v5';
 const API_URL_KEY = 'finanzas_tg_api_url';
-const DEFAULT_API_URL = 'https://94defb3bb09fff61-200-118-145-129.serveousercontent.com';
+const DEFAULT_API_URL = 'https://finanzas-telegram-bot-ajo4.onrender.com';
 const APP_ACCESS_KEY = 'dani_finanzas_2026';
 
 const DEFAULT_STATE = {
@@ -41,7 +41,7 @@ const DEFAULT_STATE = {
 const tg = window.Telegram?.WebApp;
 let state = loadLocalState();
 let savedApi = localStorage.getItem(API_URL_KEY) || '';
-if (!savedApi || savedApi.includes('lhr.life')) {
+if (!savedApi || savedApi.includes('lhr.life') || savedApi.includes('serveousercontent.com')) {
   savedApi = DEFAULT_API_URL;
   localStorage.setItem(API_URL_KEY, savedApi);
 }
