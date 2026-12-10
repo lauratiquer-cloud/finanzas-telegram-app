@@ -49,7 +49,6 @@ const DEFAULT_STATE = {
 const tg = window.Telegram?.WebApp;
 let state = loadLocalState();
 let apiUrl = localStorage.getItem(API_URL_KEY) || '';
-let txType = 'gasto';
 let chartInstance = null;
 
 function initTelegram() {
@@ -132,28 +131,14 @@ async function syncFromBackend() {
 }
 
 function populateSelects() {
-  const txCategory = document.getElementById('txCategory');
   const filterCategory = document.getElementById('filterCategory');
-  const txAccount = document.getElementById('txAccount');
   const filterAccount = document.getElementById('filterAccount');
-
-  const catsForType = state.categories.filter((c) =>
-    txType === 'ingreso' ? c.type === 'ingreso' : c.type !== 'ingreso'
-  );
-
-  txCategory.innerHTML = catsForType
-    .map((c) => `<option value="${c.id}">${c.icon} ${c.name}</option>`)
-    .join('');
 
   const prevFilterCat = filterCategory.value;
   filterCategory.innerHTML =
     '<option value="all">Todas las categorías</option>' +
     state.categories.map((c) => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
   if (prevFilterCat) filterCategory.value = prevFilterCat;
-
-  txAccount.innerHTML = state.accounts
-    .map((a) => `<option value="${a.id}">${a.icon} ${a.name}</option>`)
-    .join('');
 
   const prevFilterAcc = filterAccount.value;
   filterAccount.innerHTML =
@@ -390,7 +375,6 @@ window.handleDeleteAccount = async function (id) {
 };
 
 function setupEvents() {
-  document.getElementById('txDate').valueAsDate = new Date();
   document.getElementById('apiUrlInput').value = apiUrl;
 
   document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -400,60 +384,6 @@ function setupEvents() {
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
     });
-  });
-
-  document.querySelectorAll('.seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      txType = btn.dataset.type;
-      populateSelects();
-    });
-  });
-
-  document.getElementById('txForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const amount = Number(document.getElementById('txAmount').value);
-    const categoryId = document.getElementById('txCategory').value;
-    const accountId = document.getElementById('txAccount').value;
-    const dateVal = document.getElementById('txDate').value;
-    const description = document.getElementById('txDesc').value.trim();
-
-    const payload = {
-      type: txType,
-      amount,
-      categoryId,
-      accountId,
-      description,
-      date: dateVal ? new Date(`${dateVal}T12:00:00`).toISOString() : new Date().toISOString()
-    };
-
-    if (apiUrl) {
-      try {
-        const res = await apiRequest('/api/transactions', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        state = res.state;
-        saveLocalState();
-        renderAll();
-        e.target.reset();
-        document.getElementById('txDate').valueAsDate = new Date();
-        showToast('✅ Guardado y sincronizado con Telegram');
-        return;
-      } catch (err) {
-        return showToast(`❌ ${err.message}`);
-      }
-    }
-
-    const acc = state.accounts.find((a) => a.id === accountId);
-    if (acc) acc.balance += txType === 'ingreso' ? amount : -amount;
-    state.transactions.unshift({ id: `tx_${Date.now()}`, ...payload, source: 'local' });
-    saveLocalState();
-    renderAll();
-    e.target.reset();
-    document.getElementById('txDate').valueAsDate = new Date();
-    showToast('✅ Movimiento guardado localmente');
   });
 
   document.getElementById('accountForm').addEventListener('submit', async (e) => {
