@@ -30,54 +30,17 @@
               ✈️ Enviar a Telegram
             </button>
           </div>
-          <div class="hero-amount" id="totalBalance">$0.00</div>
+          <div class="hero-amount" id="totalBalance">$0</div>
           <div class="hero-stats">
             <div class="stat income">
               <span>Ingresos (mes)</span>
-              <strong id="monthIncome">$0.00</strong>
+              <strong id="monthIncome">$0</strong>
             </div>
             <div class="stat expense">
               <span>Gastos (mes)</span>
-              <strong id="monthExpense">$0.00</strong>
+              <strong id="monthExpense">$0</strong>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Registrar movimiento</h2>
-          </div>
-          <form id="txForm" class="form-grid">
-            <div class="segmented">
-              <button type="button" class="seg-btn active" data-type="gasto">💸 Gasto</button>
-              <button type="button" class="seg-btn" data-type="ingreso">💰 Ingreso</button>
-            </div>
-            <div class="row-2">
-              <div class="field">
-                <label for="txAmount">Monto</label>
-                <input id="txAmount" type="number" step="0.01" min="0.01" placeholder="0.00" required />
-              </div>
-              <div class="field">
-                <label for="txCategory">Categoría</label>
-                <select id="txCategory" required></select>
-              </div>
-            </div>
-            <div class="row-2">
-              <div class="field">
-                <label for="txAccount">Cuenta</label>
-                <select id="txAccount" required></select>
-              </div>
-              <div class="field">
-                <label for="txDate">Fecha</label>
-                <input id="txDate" type="date" required />
-              </div>
-            </div>
-            <div class="field">
-              <label for="txDesc">Nota (opcional)</label>
-              <input id="txDesc" type="text" placeholder="Ej. Supermercado, Uber, Mensualidad gym..." />
-            </div>
-            <button type="submit" class="btn-primary">Guardar movimiento</button>
-          </form>
         </div>
 
         <div class="card">
@@ -155,11 +118,11 @@
             <div class="row-2">
               <div class="field">
                 <label for="accBalance">Saldo inicial (negativo si es deuda)</label>
-                <input id="accBalance" type="number" step="0.01" value="0" required />
+                <input id="accBalance" type="number" step="1" value="0" required />
               </div>
               <div class="field">
                 <label for="accLimit">Límite de crédito (si aplica)</label>
-                <input id="accLimit" type="number" step="0.01" min="0" value="0" />
+                <input id="accLimit" type="number" step="1" min="0" value="0" />
               </div>
             </div>
             <button type="submit" class="btn-primary">Agregar cuenta</button>
