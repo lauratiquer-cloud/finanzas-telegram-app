@@ -1,201 +1,293 @@
 <!DOCTYPE html>
+<!-- UI redesigned following unslop by Damir Sokolovsky (@heydamir, https://github.com/heydamir/unslop), CC BY 4.0 -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mis Finanzas • Telegram Mini App</title>
+  <title>Dani · Finanzas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div>
-        <p class="subtitle" id="userGreeting">Hola, Dani</p>
-        <h1>Mis Finanzas</h1>
+  <div class="app-layout">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 18 18" fill="none">
+            <rect x="2" y="4" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M2 7.5H16" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <span class="brand-name">Dani</span>
+        <span class="brand-currency">COP</span>
       </div>
-      <div class="sync-badge" id="syncBadge" title="Estado de conexión con tu Bot">
-        <span class="dot"></span>
-        <span id="syncText">Modo Local</span>
+
+      <div class="nav-group">
+        <div class="group-label">Vista</div>
+        <button type="button" class="side-link active" data-tab="resumen">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Resumen</span>
+        </button>
+        <button type="button" class="side-link" data-tab="movimientos">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Movimientos</span>
+          <span class="nav-count" id="sideTxCount">0</span>
+        </button>
+        <button type="button" class="side-link" data-tab="cuentas">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          <span>Cuentas</span>
+          <span class="nav-count" id="sideAccCount">0</span>
+        </button>
+        <button type="button" class="side-link" data-tab="ajustes">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>Ajustes</span>
+        </button>
       </div>
-    </header>
 
-    <main class="content">
-      <section id="tab-resumen" class="tab-panel active">
-        <div class="hero-card">
-          <div class="hero-top">
-            <span>Patrimonio Total</span>
-            <button class="btn-ghost-sm" id="btnSendTelegramSummary" title="Enviar resumen al chat de Telegram">
-              ✈️ Enviar a Telegram
-            </button>
-          </div>
-          <div class="hero-amount" id="totalBalance">$0</div>
-          <div class="hero-stats">
-            <div class="stat income">
-              <span>Ingresos (mes)</span>
-              <strong id="monthIncome">$0</strong>
-            </div>
-            <div class="stat expense">
-              <span>Gastos (mes)</span>
-              <strong id="monthExpense">$0</strong>
-            </div>
-          </div>
+      <div class="nav-group sidebar-cats">
+        <div class="group-label">Categorías del mes</div>
+        <div id="sidebarCategories" class="side-cat-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="status-dot" id="sideSyncDot"></span>
+        <span class="mono-meta" id="sideSyncText">DaniBOT · local</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="page-header">
+        <div class="header-titles">
+          <div class="eyebrow" id="activeSectionLabel">Resumen</div>
+          <h1 class="period-title">
+            <span id="periodMonth">Diciembre</span>
+            <span class="period-year" id="periodYear">2026</span>
+          </h1>
         </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Gastos por categoría (mes)</h2>
+        <div class="header-actions">
+          <div class="sync-signature" id="syncBadge">
+            <span class="status-dot" id="syncDot"></span>
+            <span class="mono-meta" id="syncText">DaniBOT · local</span>
           </div>
-          <div class="chart-wrap">
-            <canvas id="categoryChart"></canvas>
-          </div>
-          <div id="budgetBars" class="budget-bars"></div>
-        </div>
-      </section>
-
-      <section id="tab-movimientos" class="tab-panel">
-        <div class="card">
-          <div class="card-header">
-            <h2>Filtros</h2>
-          </div>
-          <div class="filters-grid">
-            <input id="filterSearch" type="search" placeholder="Buscar por nota..." />
-            <div class="row-3">
-              <select id="filterRange">
-                <option value="month">Este mes</option>
-                <option value="week">Esta semana</option>
-                <option value="today">Hoy</option>
-                <option value="all">Todo</option>
-              </select>
-              <select id="filterCategory">
-                <option value="all">Todas las categorías</option>
-              </select>
-              <select id="filterAccount">
-                <option value="all">Todas las cuentas</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Historial</h2>
-            <span class="muted" id="txCount">0 movimientos</span>
-          </div>
-          <div id="txList" class="tx-list"></div>
-        </div>
-      </section>
-
-      <section id="tab-cuentas" class="tab-panel">
-        <div class="card">
-          <div class="card-header">
-            <h2>Mis cuentas y tarjetas</h2>
-          </div>
-          <div id="accountsList" class="accounts-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Agregar cuenta</h2>
-          </div>
-          <form id="accountForm" class="form-grid">
-            <div class="row-2">
-              <div class="field">
-                <label for="accName">Nombre</label>
-                <input id="accName" type="text" placeholder="Ej. BBVA Débito, Nu Crédito" required />
-              </div>
-              <div class="field">
-                <label for="accType">Tipo</label>
-                <select id="accType">
-                  <option value="debito">🏦 Débito</option>
-                  <option value="credito">💳 Crédito</option>
-                  <option value="efectivo">💵 Efectivo</option>
-                  <option value="ahorro">🐷 Ahorro</option>
-                </select>
-              </div>
-            </div>
-            <div class="row-2">
-              <div class="field">
-                <label for="accBalance">Saldo inicial (negativo si es deuda)</label>
-                <input id="accBalance" type="number" step="1" value="0" required />
-              </div>
-              <div class="field">
-                <label for="accLimit">Límite de crédito (si aplica)</label>
-                <input id="accLimit" type="number" step="1" min="0" value="0" />
-              </div>
-            </div>
-            <button type="submit" class="btn-primary">Agregar cuenta</button>
-          </form>
-        </div>
-      </section>
-
-      <section id="tab-ajustes" class="tab-panel">
-        <div class="card">
-          <div class="card-header">
-            <h2>Conexión con Bot de Telegram</h2>
-          </div>
-          <p class="muted small">
-            Ingresa la URL pública de tu servidor Node.js (<code>bot/server.js</code>) para sincronizar en tiempo real con tu Bot de Telegram.
-          </p>
-          <div class="form-grid">
-            <div class="field">
-              <label for="apiUrlInput">URL del Backend (HTTPS)</label>
-              <input id="apiUrlInput" type="url" placeholder="https://tu-bot.onrender.com" />
-            </div>
-            <div class="row-2">
-              <button type="button" id="btnSaveApi" class="btn-primary">Guardar y conectar</button>
-              <button type="button" id="btnSyncNow" class="btn-secondary">Sincronizar</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Alertas de presupuesto mensual</h2>
-          </div>
-          <div id="budgetSettings" class="form-grid"></div>
-          <button type="button" id="btnSaveBudgets" class="btn-primary" style="margin-top: 10px;">
-            Guardar límites
+          <button type="button" class="btn-secondary btn-compact" id="btnSendTelegramSummary">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+            <span>Enviar a Telegram</span>
           </button>
         </div>
+      </header>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>Respaldo de datos</h2>
-          </div>
-          <div class="row-2">
-            <button type="button" id="btnExportJson" class="btn-secondary">⬇️ Exportar JSON</button>
-            <label class="btn-secondary file-btn">
-              ⬆️ Importar JSON
-              <input id="importJsonInput" type="file" accept="application/json" hidden />
-            </label>
-          </div>
-        </div>
-      </section>
-    </main>
+      <main class="main-panels">
+        <!-- TAB 1: RESUMEN -->
+        <section id="tab-resumen" class="tab-panel active">
+          <div class="overview-top-grid">
+            <!-- Primary Moment: Physical Bank Card + Patrimonio -->
+            <div class="card card-patrimonio">
+              <div class="patrimonio-copy">
+                <span class="stat-label">Patrimonio disponible</span>
+                <div class="figure-xl" id="totalBalance">$0</div>
+                <span class="stat-caption" id="accountSummaryCaption">3 cuentas activas en COP</span>
+              </div>
 
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="resumen">
-        <span>📊</span>
-        <small>Resumen</small>
+              <!-- Physical Card Rendered in CSS -->
+              <div class="physical-card" aria-hidden="true">
+                <div class="pcard-top">
+                  <span class="pcard-chip"></span>
+                  <span class="pcard-network">COP</span>
+                </div>
+                <div class="pcard-bottom">
+                  <span class="pcard-holder">Dani · Principal</span>
+                  <span class="pcard-balance" id="cardPrimaryBalance">$0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact Stats -->
+            <div class="stats-stack">
+              <div class="card stat-card">
+                <span class="stat-label">Ingresos del mes</span>
+                <div class="figure-lg text-positive" id="monthIncome">$0</div>
+                <span class="stat-caption" id="incomeCountCaption">Sin ingresos este mes</span>
+              </div>
+              <div class="card stat-card">
+                <span class="stat-label">Gastos del mes</span>
+                <div class="figure-lg" id="monthExpense">$0</div>
+                <span class="stat-caption" id="expenseCountCaption">Sin gastos este mes</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Second Moment: Category Share + Recent Activity -->
+          <div class="overview-bottom-grid">
+            <div class="card">
+              <div class="section-head">
+                <h2>Distribución por categoría</h2>
+                <span class="mono-meta" id="monthShareTotal">$0</span>
+              </div>
+              <!-- Proportional Stacked Bar -->
+              <div class="share-track" id="categoryShareTrack"></div>
+              <!-- Ranked Category Rows -->
+              <div id="categoryBreakdown" class="cat-rows"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <h2>Últimos movimientos</h2>
+                <button type="button" class="link-quiet" id="btnJumpMovimientos">Ver todos</button>
+              </div>
+              <div id="recentTxList" class="tx-rows"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: MOVIMIENTOS -->
+        <section id="tab-movimientos" class="tab-panel">
+          <div class="card">
+            <div class="filters-bar">
+              <div class="search-box">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="filterSearch" type="search" placeholder="Buscar movimiento" />
+              </div>
+              <select id="filterRange">
+                <option value="month">Este mes</option>
+                <option value="week">Últimos 7 días</option>
+                <option value="today">Hoy</option>
+                <option value="all">Todo el historial</option>
+              </select>
+              <select id="filterCategory">
+                <option value="all">Categorías</option>
+              </select>
+              <select id="filterAccount">
+                <option value="all">Cuentas</option>
+              </select>
+            </div>
+
+            <div class="table-head">
+              <span>Detalle</span>
+              <span class="mono-meta" id="txCount">0 movimientos</span>
+            </div>
+            <div id="txList" class="tx-rows"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CUENTAS -->
+        <section id="tab-cuentas" class="tab-panel">
+          <div class="accounts-split">
+            <div class="card">
+              <div class="section-head">
+                <h2>Cuentas y tarjetas</h2>
+                <span class="mono-meta" id="accountsTotalMeta">$0</span>
+              </div>
+              <div id="accountsList" class="account-rows"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <h2>Nueva cuenta</h2>
+              </div>
+              <form id="accountForm" class="form-stack">
+                <div class="field">
+                  <label for="accName">Nombre</label>
+                  <input id="accName" type="text" placeholder="Bancolombia, Nequi, Nu" required />
+                </div>
+                <div class="field">
+                  <label for="accType">Tipo</label>
+                  <select id="accType">
+                    <option value="debito">Débito</option>
+                    <option value="credito">Crédito</option>
+                    <option value="efectivo">Efectivo</option>
+                    <option value="ahorro">Ahorro</option>
+                  </select>
+                </div>
+                <div class="row-2">
+                  <div class="field">
+                    <label for="accBalance">Saldo actual (COP)</label>
+                    <input id="accBalance" type="number" step="1" value="0" required />
+                  </div>
+                  <div class="field">
+                    <label for="accLimit">Cupo crédito (COP)</label>
+                    <input id="accLimit" type="number" step="1" min="0" value="0" />
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary">Agregar cuenta</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: AJUSTES -->
+        <section id="tab-ajustes" class="tab-panel">
+          <div class="accounts-split">
+            <div class="card">
+              <div class="section-head">
+                <h2>Servidor de Telegram</h2>
+              </div>
+              <div class="form-stack">
+                <div class="field">
+                  <label for="apiUrlInput">URL del backend</label>
+                  <input id="apiUrlInput" type="url" placeholder="https://finanzas-telegram-bot-ajo4.onrender.com" />
+                </div>
+                <div class="row-2">
+                  <button type="button" id="btnSaveApi" class="btn-primary">Guardar conexión</button>
+                  <button type="button" id="btnSyncNow" class="btn-secondary">Sincronizar</button>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="section-head">
+                <h2>Respaldo</h2>
+              </div>
+              <div class="row-2">
+                <button type="button" id="btnExportJson" class="btn-secondary">Exportar JSON</button>
+                <label class="btn-secondary file-btn">
+                  <span>Importar JSON</span>
+                  <input id="importJsonInput" type="file" accept="application/json" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <h2>Topes opcionales por categoría</h2>
+                <span class="mono-meta">0 = sin tope</span>
+              </div>
+              <div id="budgetSettings" class="form-stack"></div>
+              <button type="button" id="btnSaveBudgets" class="btn-secondary btn-full">
+                Guardar topes
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile / Telegram Mini App Bottom Tab Bar -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-item active" data-tab="resumen">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Resumen</span>
       </button>
-      <button class="nav-item" data-tab="movimientos">
-        <span>🧾</span>
-        <small>Movimientos</small>
+      <button type="button" class="nav-item" data-tab="movimientos">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>Movimientos</span>
       </button>
-      <button class="nav-item" data-tab="cuentas">
-        <span>💳</span>
-        <small>Cuentas</small>
+      <button type="button" class="nav-item" data-tab="cuentas">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Cuentas</span>
       </button>
-      <button class="nav-item" data-tab="ajustes">
-        <span>⚙️</span>
-        <small>Ajustes</small>
+      <button type="button" class="nav-item" data-tab="ajustes">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Ajustes</span>
       </button>
     </nav>
   </div>
 
-  <div id="toast" class="toast"></div>
-    <script src="app.js?v=7"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
