@@ -1,9 +1,10 @@
-const STORAGE_KEY = 'finanzas_tg_state_v1';
+const STORAGE_KEY = 'finanzas_tg_state_v2';
 const API_URL_KEY = 'finanzas_tg_api_url';
+const DEFAULT_API_URL = 'https://f14467900f8a17.app.lhr.life';
 
 const DEFAULT_STATE = {
   accounts: [
-    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: 5000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
+    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: -20000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
     { id: 'acc_credito', name: 'Tarjeta Crédito', type: 'credito', balance: -1200, creditLimit: 15000, icon: '💳', color: '#ef4444' },
     { id: 'acc_efectivo', name: 'Efectivo', type: 'efectivo', balance: 850, creditLimit: 0, icon: '💵', color: '#10b981' }
   ],
@@ -16,49 +17,37 @@ const DEFAULT_STATE = {
     { id: 'ingresos', name: 'Ingresos', icon: '💰', color: '#22c55e', type: 'ingreso' }
   ],
   budgets: {
-    compras: 3000,
-    comida: 4000,
-    transportes: 1500,
-    credito: 5000,
-    gym: 1000
+    compras: 300000,
+    comida: 400000,
+    transportes: 150000,
+    credito: 500000,
+    gym: 100000
   },
   transactions: [
     {
-      id: 'tx_demo_1',
+      id: 'tx_velitas_1',
       type: 'gasto',
-      amount: 280,
-      categoryId: 'comida',
+      amount: 25000,
+      categoryId: 'compras',
       accountId: 'acc_debito',
-      description: 'Comida del día',
+      description: 'Velitas por transferencia',
       date: new Date().toISOString(),
-      source: 'demo'
-    },
-    {
-      id: 'tx_demo_2',
-      type: 'gasto',
-      amount: 650,
-      categoryId: 'gym',
-      accountId: 'acc_credito',
-      description: 'Mensualidad Gym',
-      date: new Date().toISOString(),
-      source: 'demo'
+      source: 'telegram'
     }
   ]
 };
 
 const tg = window.Telegram?.WebApp;
 let state = loadLocalState();
-let apiUrl = localStorage.getItem(API_URL_KEY) || '';
+let apiUrl = localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL;
 let chartInstance = null;
 
 function initTelegram() {
   if (!tg) return;
   tg.ready();
   tg.expand();
-  const user = tg.initDataUnsafe?.user;
-  if (user) {
-    document.getElementById('userGreeting').textContent = `Hola, ${user.first_name}`;
-  }
+  const greet = document.getElementById('userGreeting');
+  if (greet) greet.textContent = 'Hola, Dani';
 }
 
 function loadLocalState() {
