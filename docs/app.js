@@ -1,12 +1,12 @@
-const STORAGE_KEY = 'finanzas_tg_state_v2';
+const STORAGE_KEY = 'finanzas_tg_state_v3';
 const API_URL_KEY = 'finanzas_tg_api_url';
 const DEFAULT_API_URL = 'https://f14467900f8a17.app.lhr.life';
 
 const DEFAULT_STATE = {
   accounts: [
-    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: -20000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
-    { id: 'acc_credito', name: 'Tarjeta Crédito', type: 'credito', balance: -1200, creditLimit: 15000, icon: '💳', color: '#ef4444' },
-    { id: 'acc_efectivo', name: 'Efectivo', type: 'efectivo', balance: 850, creditLimit: 0, icon: '💵', color: '#10b981' }
+    { id: 'acc_debito', name: 'Cuenta Débito', type: 'debito', balance: -25000, creditLimit: 0, icon: '🏦', color: '#3b82f6' },
+    { id: 'acc_credito', name: 'Tarjeta Crédito', type: 'credito', balance: 0, creditLimit: 0, icon: '💳', color: '#ef4444' },
+    { id: 'acc_efectivo', name: 'Efectivo', type: 'efectivo', balance: 0, creditLimit: 0, icon: '💵', color: '#10b981' }
   ],
   categories: [
     { id: 'compras', name: 'Compras', icon: '🛍️', color: '#8b5cf6', type: 'gasto' },
