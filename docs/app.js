@@ -83,9 +83,9 @@ function showToast(msg) {
 }
 
 function formatMoney(n) {
-  return `$${Number(n || 0).toLocaleString('es-MX', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+  return `$${Math.round(Number(n || 0)).toLocaleString('es-CO', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
   })}`;
 }
 
